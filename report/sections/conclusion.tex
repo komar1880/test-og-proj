@@ -1,0 +1,92 @@
+% ================================================================ 7
+\section{Conclusion}
+\label{sec:conclusion}
+
+We implemented the eight algorithms required by the statement, ran them on the provided benchmark and checked every returned solution. The greedy strategies and the two dynamic programming algorithms were run on all \num{15000} instances, and the exhaustive searches on all instances up to $n=20$ and on a stratified sample beyond. No returned solution was invalid, and no exact algorithm ever disagreed with another one or with the independent solvers.
+
+\paragraph{Main findings.}
+\begin{enumerate}
+  \item Exhaustive search is exponential in practice as in theory: about $\times\num{1000}$ for 10 more items. On general instances its limit is $n=30$, and $n=20$ for BFS, whose $\Oh(2^n)$ memory reaches 2~GiB first. Recursive and iterative DFS have the same complexity and explore the same nodes, but in C++ the recursive version is about twice as fast.
+  \item Dynamic programming replaces the $2^n$ nodes of the decision tree by $n(W+1)$ states. Both versions solve every instance up to $n=650$ and 997 of the \num{1000} instances at $n=\num{1000}$, more than 20 times the size reached by exhaustive search. Their limit is the $n(W+1)$ table: from $n=\num{1600}$ on, most instances need more than 2~GiB. Bottom-up is faster on 77\,\% of the instances, because a cell of a sequential loop costs less than a recursive call; top-down wins only when it computes a small share of the states.
+  \item For the fractional problem, the ratio strategy S3 is optimal on all \num{15000} instances, as the exchange argument proves and linear programming confirms, and it needs less than 1~ms at $n=\num{10000}$. The highest-value and lightest-first strategies are as fast but lose about 8\,\% of the value on average and up to 87\,\%.
+\end{enumerate}
+
+\paragraph{Limitations of the approaches.} Exhaustive search is unusable beyond about 30 items unless the capacity admits very few items, and BFS is limited by memory even earlier. Dynamic programming is limited by its $n\times W$ table, so a large capacity defeats it even for a moderate number of items; the top-down version also needs a deep call stack. The greedy strategies are exact only for the fractional problem; for the 0/1 problem the ratio rule is only a heuristic, which instances such as \fname{greedy_trap} defeat.
+
+\paragraph{Limitations of this study.} For $n\ge 30$ the exhaustive searches were run on 100 of the \num{1000} instances of each size. Memory is measured for the data structures of the algorithms, not for the whole process. Three runs shared the machine at any time, which made dynamic programming 6 to 11\,\% slower than on an idle machine (\cref{sec:env}). All results come from one machine and one language (C++ with \texttt{-O2}); on another processor the constant factors, in particular the effect of the cache on dynamic programming, can differ.
+
+\paragraph{Lessons learned.} Asymptotic complexity predicts how the cost grows, but the constant factors (recursion against an explicit stack, cache behaviour) and the structure of the instance, above all the capacity, decide what can be solved in practice. Memory deserves the same attention as time, since it is what stopped BFS and dynamic programming. Counting the work (nodes, states) next to the time is the most direct way to connect the experiments with the theory. Finally, correctness needs independent evidence: comparing five exact algorithms with each other and with external solvers is what makes us confident in the optimal values we report.
+
+% ================================================================ 8
+\section{Contribution of Each Member}
+\label{sec:contrib}
+
+\begin{table}[H]
+\centering
+\caption{Contribution of each group member.}
+\label{tab:contrib}
+\begin{tabularx}{\textwidth}{l L r}
+\toprule
+Member & Main contributions & Share \\
+\midrule
+Maria & Project lead and coordination. Design of the common decision-tree model. Implementation of the three exhaustive searches (recursive DFS, iterative DFS, BFS with parent links) and of both dynamic programming algorithms with solution reconstruction. Time and memory limits, memory measurement, validation of the solutions. Benchmark program, experimental protocol, campaign runs, independent verification (brute force, HiGHS) and analysis of the results. Writing of Sections~3, 4 and~6. & 55\,\% \\
+Rania & Implementation of the three greedy strategies for the fractional knapsack (exact ratio comparison, tie-breaking rules) and their unit tests. Writing of Section~2. & 15\,\% \\
+Alaa & Dataset handling: script that splits the large item files into parts under 30~MB, CSV loader for split files, dataset integrity checks. Writing of Section~5. & 15\,\% \\
+Ikram & Figures and summary tables (analysis scripts), proofreading, writing of Sections~1 and~7 and of the appendix. & 15\,\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Every member studied the eight algorithms and their complexity analysis, and can explain and justify any part of the implementation during the defense. The group reviewed the code together before the experimental campaign.
+
+% ================================================================ references
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{clrs} T.~H. Cormen, C.~E. Leiserson, R.~L. Rivest and C.~Stein. \emph{Introduction to Algorithms}, 4th edition. MIT Press, 2022.
+\bibitem{martello} S.~Martello and P.~Toth. \emph{Knapsack Problems: Algorithms and Computer Implementations}. Wiley, 1990.
+\bibitem{kellerer} H.~Kellerer, U.~Pferschy and D.~Pisinger. \emph{Knapsack Problems}. Springer, 2004.
+\bibitem{pisinger} D.~Pisinger. Where are the hard knapsack problems? \emph{Computers \& Operations Research}, 32(9):2271--2284, 2005.
+\bibitem{dantzig} G.~B. Dantzig. Discrete-variable extremum problems. \emph{Operations Research}, 5(2):266--288, 1957.
+\bibitem{karp} R.~M. Karp. Reducibility among combinatorial problems. In \emph{Complexity of Computer Computations}, pages 85--103. Plenum Press, 1972.
+\bibitem{highs} Q.~Huangfu and J.~A.~J. Hall. Parallelizing the dual revised simplex method. \emph{Mathematical Programming Computation}, 10:119--142, 2018.
+\end{thebibliography}
+
+% ================================================================ appendix
+\clearpage
+\appendix
+\section{Building and Running the Code}
+\label{app:run}
+
+The code, the scripts and the raw results are delivered with this report in the folder \texttt{knapsack\_project}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l L}
+\toprule
+Path & Content \\
+\midrule
+\texttt{src/} & \texttt{knapsack.hpp}, \texttt{instance\_io.cpp}, \texttt{exhaustive.cpp}, \texttt{dynamic\_programming.cpp}, \texttt{greedy.cpp}, \texttt{validate.cpp}, \texttt{main.cpp} \\
+\texttt{scripts/} & \texttt{split\_large\_csv.py}, \texttt{run\_experiments.py}, \texttt{verify\_independent.py}, \texttt{analyze.py}, \texttt{figures.py} \\
+\texttt{results/raw/} & one CSV file per algorithm group and size, and the selected items (with fractions) of every run \\
+\texttt{results/tables/}, \texttt{results/figures/} & summary tables and the figures of this report \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Build.} On Linux or macOS: \texttt{g++ -std=c++17 -O2 -o knapsack src/*.cpp}. On Windows (MinGW-w64), add \texttt{-Wl,-{}-stack,268435456} so that the recursive algorithms can reach depth \num{10000}.
+
+\paragraph{Demonstration on one instance.} The program prints the value, the selected items and, for the greedy strategies, the fraction of the item that is cut:
+\begin{verbatim}
+./knapsack solve --data DATA --n 10 --id KB000001
+./knapsack solve --data DATA --n 1000 --id KB010701 --algos dp,greedy
+\end{verbatim}
+Here \texttt{DATA} is the folder of the benchmark (\texttt{knapsack\_dataset\_students}).
+
+\paragraph{Full campaign.}
+\begin{verbatim}
+python scripts/run_experiments.py --data DATA --out results/raw --workers 3
+python scripts/verify_independent.py --data DATA --results results/raw
+python scripts/analyze.py --raw results/raw --out results
+\end{verbatim}
+Algorithm names for \texttt{-{}-algos}: \texttt{dfs\_rec}, \texttt{dfs\_iter}, \texttt{bfs}, \texttt{dp\_td}, \texttt{dp\_bu}, \texttt{greedy\_value}, \texttt{greedy\_weight}, \texttt{greedy\_ratio}, or the groups \texttt{exhaustive}, \texttt{dp}, \texttt{greedy}, \texttt{all}. The limits are set with \texttt{-{}-timeout} (seconds, default 10) and \texttt{-{}-memcap} (MiB, default 2048).
